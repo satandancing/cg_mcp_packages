@@ -60,6 +60,19 @@ Houdini MCP 一键安装包（Windows 64 位）
 - 更新完成后请完全退出并重新打开 Houdini 和 Codex/MCP 客户端，新版本才会生效。
 - 失败时查看窗口错误及本目录中的 update.log。
 
+卸载（uninstall.bat）
+- 双击 uninstall.bat，按提示输入 YES。也可运行 uninstall.bat --yes 跳过确认。
+- 会删除：
+  1. 各 Houdini 20.5+ 用户目录中的 packages\fxhoudinimcp.json
+  2. Codex config.toml 中的 fxhoudini 服务（含 env 子表）
+  3. Codex 全局 AGENTS.md 中的 Houdini MCP 规则区块
+  4. %LOCALAPPDATA%\HoudiniMCP（含 runtime）
+- 其他 MCP 服务、其他 Houdini package 文件和场景文件不会改动。
+- 修改 Codex / package 文件前会生成 .before-houdini-mcp-日期.bak；卸载不会删除这些备份。
+- 选项：--dry-run 只预览；--yes 不询问；--self-test 仅在临时目录自检；--no-pause 结束时不暂停。
+- 建议先关闭 Houdini 和 Codex。若提示文件被占用，关闭后再运行一次。
+- 卸载后请完全退出并重开 Houdini 和 Codex。
+
 备份与排错
 写入前会在原文件旁生成 .before-houdini-mcp-日期.bak。
 重复运行会更新同名 fxhoudini 服务，保留其他 Codex 配置和说明。

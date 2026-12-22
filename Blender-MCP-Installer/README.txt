@@ -91,6 +91,19 @@ Blender MCP 一键安装包（Windows 64 位）—— MCP for Blender（ahujasid
 - 退出码：0 = 握手成功且 Blender 在监听；2 = 握手成功但 Blender 未监听（请打开 Blender 并启动服务器）；
   1 = 握手失败；3 = 未找到 runtime。
 
+卸载（uninstall.bat）
+- 双击 uninstall.bat，按提示输入 YES。也可运行 uninstall.bat --yes 跳过确认。
+- 会删除：
+  1. 各 Blender 用户目录中的 MCP for Blender 插件副本（含 extensions\user_default 下的对应扩展）
+  2. 若 Blender 未在运行，尝试在后台取消启用该插件
+  3. Codex config.toml 中的 blender 服务
+  4. Codex 全局 AGENTS.md 中的 Blender MCP 规则区块
+  5. %LOCALAPPDATA%\BlenderMCP（含 runtime）
+- 其他插件、其他 MCP 服务和 .blend 文件不会改动。
+- 修改前会生成 .before-blender-mcp-日期.bak；卸载不会删除这些备份。
+- 选项：--dry-run 只预览；--yes 不询问；--self-test 仅在临时目录自检；--no-pause 结束时不暂停。
+- 建议先关闭 Blender 和 Codex。卸载后请完全退出并重开 Blender 和 Codex。
+
 备份与排错
 写入前会在原文件旁生成 .before-blender-mcp-日期.bak。
 重复运行会更新同名 blender 服务，保留其他 Codex 配置和说明。

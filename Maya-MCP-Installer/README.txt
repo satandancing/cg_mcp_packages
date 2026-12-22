@@ -92,6 +92,19 @@ Maya MCP 一键安装包（Windows 64 位）—— MayaMCP（PatrickPalmer/MayaM
 - 退出码：0 = 握手成功且 Maya 在监听；2 = 握手成功但 Maya 未监听（请打开 Maya 或手动打开命令端口）；
   1 = 握手失败；3 = 未找到 runtime。
 
+卸载（uninstall.bat）
+- 双击 uninstall.bat，按提示输入 YES。也可运行 uninstall.bat --yes 跳过确认。
+- 会删除：
+  1. 各 Maya userSetup.py 中带 maya-mcp-installer 标记的命令端口钩子（用户原有代码保留）
+  2. 若去掉钩子后 userSetup.py 已空，则删除该文件
+  3. Codex config.toml 中的 maya 服务
+  4. Codex 全局 AGENTS.md 中的 Maya MCP 规则区块
+  5. %LOCALAPPDATA%\MayaMCP（含 runtime、app、installed.json）
+- 其他 MCP 服务和 Maya 场景不会改动。已打开的命令端口会在下次启动 Maya 后不再自动开启。
+- 修改前会生成 .before-maya-mcp-日期.bak；卸载不会删除这些备份。
+- 选项：--dry-run 只预览；--yes 不询问；--self-test 仅在临时目录自检；--no-pause 结束时不暂停。
+- 建议先关闭 Maya 和 Codex。卸载后请完全退出并重开 Maya 和 Codex。
+
 备份与排错
 写入前会在原文件旁生成 .before-maya-mcp-日期.bak；源码目录更新前改名为 app.before-maya-mcp-日期。
 重复运行会更新同名 maya 服务，保留其他 Codex 配置和说明。
