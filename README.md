@@ -2,6 +2,8 @@
 
 面向 Windows 64 位的 CG 软件 MCP 一键安装、更新与连接校验脚本集合（当前包含 **Houdini**、**Blender**、**Maya**、**Cinema 4D** 与 **After Effects**），默认面向 Codex / MCP 客户端自动完成独立运行环境创建、插件/钩子部署、配置注册与连通性验证。Cinema 4D 使用 Maxon 内置 MCP Server，只需读取本机令牌并注册 Codex。After Effects 使用 npm 包 `@kumoproductions/mcp-aftereffects` 与本机 Node.js 24+。
 
+仓库还包含跨平台工具目录 **`Codex_Config/`**，用于诊断并修复 Codex 每次打开或新会话首次提问时连续出现的 `Reconnecting 1/5` 到 `5/5`。该工具支持 Windows、macOS 与 Linux。
+
 ## 包含的安装包
 
 | 目录 | 适用软件 | 上游项目 | 安装来源 / 依赖 | 独立 Runtime 路径 | 默认端口 | Codex 服务名 |
@@ -12,7 +14,13 @@
 | `C4D-MCP-Installer/` | Cinema 4D 2026.4+ | [Maxon Cinema 4D MCP Server](https://www.maxon.net/en/cinema-4d/features/mcp-server) | Cinema 4D 内置服务（无需额外安装） | 无（读取 `%APPDATA%\Maxon\...\prefs\mcp\token`） | `127.0.0.1:5556` | `cinema4d` |
 | `AE-MCP-Installer/` | After Effects 2024–2027 | [kumoproductions/mcp-aftereffects](https://github.com/kumoproductions/mcp-aftereffects) | npm `@kumoproductions/mcp-aftereffects` + Node.js 24+ | `%LOCALAPPDATA%\AEMCP\runtime` | 文件 IPC（无固定 TCP 端口） | `aftereffects` |
 
-Houdini / Blender / Maya 安装包采用用户级独立虚拟环境；Cinema 4D 使用软件内置 HTTP MCP；After Effects 使用独立 npm runtime。五者**互不干扰**，并可在同一个 Codex 配置（`config.toml` 与全局 `AGENTS.md`）中共存。
+Houdini / Blender / Maya 安装包采用用户级独立虚拟环境；Cinema 4D 使用软件内置 HTTP MCP；After Effects 使用独立 npm runtime。五者**互不干扰**，并可在同一个 Codex 配置（`config.toml` 与全局 `AGENTS.md`）中共存。`Codex_Config/` 只调整 Codex 自身的代理与连接配置，不安装 CG MCP 服务。
+
+## 包含的 Codex 工具
+
+| 目录 | 适用系统 | 用途 | 主要写入位置 | 依赖 |
+| --- | --- | --- | --- | --- |
+| `Codex_Config/` | Windows / macOS / Linux | 诊断并修复 Codex `Reconnecting 1/5–5/5` | `<CODEX_HOME>/.env`；可选更新 `config.toml` | Python 3.11+；本机 HTTP 或 Mixed 代理端口 |
 
 ## 目录结构
 
@@ -45,21 +53,27 @@ cg_mcp_packages/
 │   ├── check_connection.bat / .py        # 对内置 HTTP MCP 做 initialize / tools/list 握手
 │   ├── uninstall.bat / uninstall.py      # 移除 Codex cinema4d 注册与安装记录（保留 C4D 令牌）
 │   └── README.txt                        # Cinema 4D 安装包详细说明
-└── AE-MCP-Installer/
-    ├── install.bat / install.py          # 首次安装（npm 安装最新版、安装常驻 agent 并注册 Codex）
-    ├── update.bat / update.py            # 已安装电脑升级与 agent/配置刷新
-    ├── check_connection.bat / .py        # MCP 握手与 After Effects 进程/agent 状态检查
-    ├── uninstall.bat / uninstall.py      # 卸载 runtime、常驻 agent 与 Codex 注册
-    └── README.txt                        # After Effects 安装包详细说明
+├── AE-MCP-Installer/
+│   ├── install.bat / install.py          # 首次安装（npm 安装最新版、安装常驻 agent 并注册 Codex）
+│   ├── update.bat / update.py            # 已安装电脑升级与 agent/配置刷新
+│   ├── check_connection.bat / .py        # MCP 握手与 After Effects 进程/agent 状态检查
+│   ├── uninstall.bat / uninstall.py      # 卸载 runtime、常驻 agent 与 Codex 注册
+│   └── README.txt                        # After Effects 安装包详细说明
+└── Codex_Config/
+    ├── diagnose.bat / diagnose.sh        # 只读检查 Codex 代理、端口与 .env 状态
+    ├── fix.bat / fix.sh                  # 自动检测 HTTP/Mixed 端口并写入 Codex .env
+    ├── rollback.bat / rollback.sh        # 回滚本工具写入的 .env / config.toml
+    ├── fix_reconnect.py                  # 跨平台诊断、修复与回滚主脚本
+    └── README.txt                        # Codex 重连修复详细说明
 ```
 
 ## 前置条件
 
-- **系统**：Windows 64 位（通常无需管理员权限）。
-- **Python**：已安装独立 [Python 3.11+](https://www.python.org/downloads/windows/)（用于创建独立虚拟环境及运行脚本；Cinema 4D / After Effects 配置包只用它运行脚本）。
+- **系统**：CG MCP 安装包面向 Windows 64 位（通常无需管理员权限）。`Codex_Config/` 支持 Windows、macOS 与 Linux。
+- **Python**：已安装独立 [Python 3.11+](https://www.python.org/downloads/windows/)（用于创建独立虚拟环境及运行脚本；Cinema 4D / After Effects 配置包和 `Codex_Config/` 只用它运行脚本）。
 - **Node.js**：After Effects 安装包需要 [Node.js 24+](https://nodejs.org/)。
 - **CG 软件**：目标电脑已安装对应版本的 Houdini（需有效许可证）、Blender、Autodesk Maya、Cinema 4D 2026.4+ 或 After Effects 2024+。
-- **网络**：Houdini / Blender / Maya 首次安装与在线升级需访问 PyPI（Maya 还需访问 GitHub 下载源码；Python 依赖自动按 **官方 PyPI → 清华镜像 → 本地 `wheels/` 目录** 依次回退）。After Effects 安装包访问 npm（官方 registry → npmmirror → 本地 `packages/`）。Cinema 4D 配置只读写本机文件。
+- **网络**：Houdini / Blender / Maya 首次安装与在线升级需访问 PyPI（Maya 还需访问 GitHub 下载源码；Python 依赖自动按 **官方 PyPI → 清华镜像 → 本地 `wheels/` 目录** 依次回退）。After Effects 安装包访问 npm（官方 registry → npmmirror → 本地 `packages/`）。Cinema 4D 配置只读写本机文件。`Codex_Config/` 需要本机代理软件已启动，并提供 HTTP 或 Mixed 端口。
 
 ## 快速开始
 
@@ -98,6 +112,23 @@ cg_mcp_packages/
 4. 修改前会生成 `.before-<软件>-mcp-<日期>.bak`；卸载不会删除这些备份。
 5. 可用 `--dry-run` 预览，`--self-test` 在临时目录自检。卸载后请完全退出并重开对应 CG 软件与 Codex。
 
+### 5. 修复 Codex 重连 5 次
+
+若 Codex 每次打开或新会话首次提问时连续显示 `Reconnecting 1/5` 到 `5/5`，进入 `Codex_Config/`：
+
+1. 先启动本机代理软件（Clash Verge、v2rayN、Surge、mihomo 等），确认 **HTTP 或 Mixed 端口** 正在监听。不要把 PAC、控制面板或仅 SOCKS 端口填给 Codex。
+2. Windows 双击 `diagnose.bat`；macOS / Linux 运行 `./diagnose.sh`。该步骤只检查，不改文件，并打印检测到的代理端口。
+3. Windows 双击 `fix.bat`；macOS / Linux 运行 `./fix.sh`。脚本会把代理写入 `<CODEX_HOME>/.env`（未设置 `CODEX_HOME` 时默认为用户目录下的 `.codex`），并保留 `.env` 中的其他配置。
+4. **完全退出并重新打开** Codex / ChatGPT（包括托盘）。只关窗口不够，后端进程需要重新读取 `.env`。
+5. 若代理节点本身不支持 WebSocket，可再执行 `fix.bat --http-fallback` 或 `./fix.sh --http-fallback`。需要撤销时运行 `rollback.bat` 或 `./rollback.sh`。
+
+查看当前代理端口的常用方法：
+
+- 打开代理软件设置，查找 **HTTP 端口**、**Mixed / 混合端口**。Clash Verge 常见为 `mixed-port`。
+- 运行 `Codex_Config` 的 diagnose 脚本，使用它打印的“建议使用”端口。
+- Windows 可用 `Get-NetTCPConnection -State Listen -LocalPort <端口>` 确认该端口正在监听。
+- 端口必须以本机当前代理软件显示的值为准，不要照抄他人配置。Clash Verge 的 PAC 端口、控制面板端口和内核内部端口都不是 Codex 代理入口。
+
 ## 各安装包特性要点
 
 ### Houdini-MCP-Installer
@@ -135,6 +166,17 @@ cg_mcp_packages/
 - 不会改写 After Effects 首选项。使用前需勾选 **Allow Scripts to Write Files and Access Network**。默认不开启 `AE_MCP_ENABLE_EVAL`。
 - 可用 `AE_MCP_EXE`、`NODE_EXE` 覆盖检测结果。npm 安装顺序为官方 registry → npmmirror → 本地 `packages/*.tgz`。
 
+### Codex_Config
+
+- 面向 Codex Desktop、ChatGPT 桌面端中的 Codex、Codex CLI，以及由编辑器启动的 Codex 后端。
+- 默认方案是把 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY`、`NO_PROXY` 写入 `<CODEX_HOME>/.env`。Codex 启动时会读取该文件，因此后端进程可以显式走本机 HTTP/Mixed 代理。
+- 自动检测本机正在监听的 HTTP/Mixed 端口，并做 HTTP CONNECT 探测；可用 `--port` 手动指定。默认优先使用 HTTP/Mixed，避免把仅 SOCKS 端口写成 `http://`。
+- 不修改系统全局代理，不强制结束 Codex 进程，也不改 CG MCP 服务注册。
+- `--http-fallback` 会在 `config.toml` 顶层写入 `model_provider = "openai_http"`，并追加 `supports_websockets = false`。该选项适合节点不支持 WebSocket 的情况；旧会话可能仍沿用原 Provider，部分桌面端版本可能隐藏推理强度选项。若当前已使用其他自定义 Provider，脚本会停止写入。
+- `--respect-system-proxy` 可额外写入 `features.respect_system_proxy = true`。
+- Apple Silicon Mac 上如因截图/多图请求过大导致重连，可再使用 `python3 fix_reconnect.py pixel-boomerang`。该补丁目前只支持 Apple Silicon Mac；Windows 和 Linux 继续使用 `.env` 代理修复。
+- 详细说明见 `Codex_Config/README.txt`。
+
 ## 常用命令行参数与离线模式
 
 Houdini / Blender / Maya / After Effects 安装包的 `update.bat` / `update.py` 均支持以下参数（Cinema 4D 无独立软件包，因此没有 `--offline` / `--version`）：
@@ -152,6 +194,20 @@ Houdini / Blender / Maya / After Effects 安装包的 `update.bat` / `update.py`
 | `--no-pause` | 结束时不暂停（适合自动化或脚本调用） |
 
 各安装包的 `uninstall.bat` / `uninstall.py` 支持 `--dry-run`、`--yes`、`--self-test`、`--no-pause`。未传 `--yes` 时会要求输入 `YES` 才执行卸载。
+
+`Codex_Config` 的 `fix_reconnect.py` 以及对应的 `diagnose` / `fix` / `rollback` 启动脚本支持：
+
+| 参数 | 说明 |
+| --- | --- |
+| `--port <端口>` | 手动指定本机 HTTP 或 Mixed 代理端口 |
+| `--socks-port <端口>` | 配合 `--socks-all-proxy`，把 `ALL_PROXY` 写成 `socks5://` |
+| `--http-fallback` | 额外写入 `openai_http` Provider，并关闭 WebSocket |
+| `--respect-system-proxy` | 额外写入 `features.respect_system_proxy = true` |
+| `--dry-run` | 只预览将要写入的内容，不修改文件 |
+| `--force` | 跳过 HTTP CONNECT 探测 |
+| `--yes` | 回滚或克隆 Pixel Boomerang 时跳过确认 |
+| `--self-test` | 仅在临时目录自检配置合并与回滚逻辑 |
+| `--no-pause` | 结束时不暂停（适合自动化或脚本调用） |
 
 **离线安装 / 更新准备方式**：
 
@@ -180,9 +236,10 @@ npm pack @kumoproductions/mcp-aftereffects --pack-destination AE-MCP-Installer\p
 
 ## 备份与排错
 
-- **自动备份**：脚本在修改任何已有配置文件、插件或 `userSetup.py` 前，会在原文件同目录生成 `.before-<软件>-mcp-<日期>.bak` 备份（Maya 更新源码前还会将旧目录备份为 `app.before-maya-mcp-<日期>`）；内容无变化的文件不会重写。
-- **错误日志**：运行失败时，查看命令行输出及对应子目录下的 `install.log`、`update.log` 或 `uninstall.log`（Maya 服务端运行日志位于 `%LOCALAPPDATA%\MayaMCP\app\src\maya_mcp_server.log`）。
+- **自动备份**：脚本在修改任何已有配置文件、插件或 `userSetup.py` 前，会在原文件同目录生成 `.before-<软件>-mcp-<日期>.bak` 备份（Maya 更新源码前还会将旧目录备份为 `app.before-maya-mcp-<日期>`）；内容无变化的文件不会重写。`Codex_Config` 修改 `.env` 或 `config.toml` 前会生成 `.before-codex-reconnect-<日期>.bak`。
+- **错误日志**：运行失败时，查看命令行输出及对应子目录下的 `install.log`、`update.log` 或 `uninstall.log`（Maya 服务端运行日志位于 `%LOCALAPPDATA%\MayaMCP\app\src\maya_mcp_server.log`）。`Codex_Config` 失败时查看 `Codex_Config/fix_reconnect.log`。
 - **文件占用**：若升级提示文件被占用，先关闭正在使用 MCP 的 Codex 或其他客户端后重试。
+- **Codex 仍重连**：确认代理软件已启动、`.env` 中的端口与当前 HTTP/Mixed 端口一致，并且已经完全退出 Codex 后重开。代理软件更换端口后需重新运行 `Codex_Config` 的 fix 脚本。若 `.env` 已生效但仍反复重连，再考虑 `--http-fallback` 或代理软件的 TUN 模式。
 - **目录清理**：安装完成后可移动或删除本仓库目录，但**不要移动或删除** `%LOCALAPPDATA%\HoudiniMCP\runtime`、`%LOCALAPPDATA%\BlenderMCP\runtime`、`%LOCALAPPDATA%\MayaMCP\` 下的 `runtime` 与 `app` 目录、`%LOCALAPPDATA%\AEMCP\runtime`，以及 Cinema 4D 的首选项文件夹（其中含 MCP 令牌）。
 
 ## 参考链接
@@ -192,3 +249,4 @@ npm pack @kumoproductions/mcp-aftereffects --pack-destination AE-MCP-Installer\p
 - Maya MCP：[PatrickPalmer/MayaMCP](https://github.com/PatrickPalmer/MayaMCP)
 - Cinema 4D MCP：[Maxon Cinema 4D MCP Server](https://www.maxon.net/en/cinema-4d/features/mcp-server) · [Maxon 发布公告](https://www.maxon.net/en/article/maxon-adds-support-for-cinema-4d-mcp-server)
 - After Effects MCP：[kumoproductions/mcp-aftereffects](https://github.com/kumoproductions/mcp-aftereffects) · [npm: @kumoproductions/mcp-aftereffects](https://www.npmjs.com/package/@kumoproductions/mcp-aftereffects)
+- Codex 重连 5 次：[CSDN 说明](https://blog.csdn.net/zhou870498/article/details/160312916) · [代理 `.env` 方案](https://gist.github.com/ChenLili0501/77036afca2ace2f452ff3893471ae12c/) · [pixel-boomerang](https://github.com/tidego/pixel-boomerang)
